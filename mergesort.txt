@@ -1,0 +1,131 @@
+main:
+    # reserva 28 bytes para o vetor principal (7 elementos)
+    addi $sp, $sp, -28
+    add  $a0, $sp, $zero        # a0 = endereço do vetor
+
+    # preenche o vetor
+    addi $t1, $zero, 38
+    sw   $t1, 0($a0)
+    addi $t1, $zero, 27
+    sw   $t1, 4($a0)
+    addi $t1, $zero, 43
+    sw   $t1, 8($a0)
+    addi $t1, $zero, 3
+    sw   $t1, 12($a0)
+    addi $t1, $zero, 9
+    sw   $t1, 16($a0)
+    addi $t1, $zero, 82
+    sw   $t1, 20($a0)
+    addi $t1, $zero, 10
+    sw   $t1, 24($a0)
+
+    # reserva 28 bytes para o vetor auxiliar
+    addi $sp, $sp, -28
+    add  $a3, $sp, $zero        # a3 = endereço do vetor auxiliar
+
+    # argumentos do merge sort
+    addi $a1, $zero, 0          # esquerda = 0
+    addi $a2, $zero, 6          # direita = tamanho - 1
+
+    jal  merge_sort
+    syscall                     # fim do programa
+
+# ---------------------------------------------------------
+# merge_sort(a0 = vetor, a3 = aux, a1 = esq, a2 = dir)
+# ---------------------------------------------------------
+merge_sort:
+    addi $sp, $sp, -20
+    sw   $ra, 0($sp)
+    sw   $a1, 4($sp)
+    sw   $a2, 8($sp)
+    sw   $s0, 12($sp)
+
+    slt  $t0, $a1, $a2          # esq < dir ?
+    beq  $t0, $zero, ms_fim     # se não, caso base
+
+    add  $s0, $a1, $a2
+    srl  $s0, $s0, 1            # s0 = meio = (esq + dir) / 2
+
+    add  $a2, $s0, $zero        # dir = meio
+    jal  merge_sort             # 1ª metade
+
+    addi $a1, $s0, 1            # esq = meio + 1
+    lw   $a2, 8($sp)            # dir original
+    jal  merge_sort             # 2ª metade
+
+    lw   $a1, 4($sp)            # esq original
+    lw   $a2, 8($sp)            # dir original
+    jal  merge                  # intercala (usa a0, a3, a1, s0, a2)
+
+ms_fim:
+    lw   $ra, 0($sp)
+    lw   $a1, 4($sp)
+    lw   $a2, 8($sp)
+    lw   $s0, 12($sp)
+    addi $sp, $sp, 20
+    jr   $ra
+
+# ---------------------------------------------------------
+# merge(a0 = vetor, a3 = aux, a1 = esq, s0 = meio, a2 = dir)
+# ---------------------------------------------------------
+merge:
+    add  $t0, $a1, $zero        # i = esq
+    addi $t1, $s0, 1            # j = meio + 1
+    add  $t2, $a1, $zero        # k = esq
+
+merge_loop:
+    slt  $t3, $a2, $t2          # dir < k ? (terminou)
+    bne  $t3, $zero, copia
+
+    slt  $t3, $s0, $t0          # meio < i ? (esquerda acabou)
+    bne  $t3, $zero, pega_j
+
+    slt  $t3, $a2, $t1          # dir < j ? (direita acabou)
+    bne  $t3, $zero, pega_i
+
+    # compara v[i] com v[j]
+    sll  $t4, $t0, 2
+    add  $t4, $a0, $t4
+    lw   $t5, 0($t4)            # v[i]
+    sll  $t4, $t1, 2
+    add  $t4, $a0, $t4
+    lw   $t6, 0($t4)            # v[j]
+    slt  $t3, $t6, $t5          # v[j] < v[i] ?
+    bne  $t3, $zero, pega_j
+
+pega_i:
+    sll  $t4, $t0, 2
+    add  $t4, $a0, $t4
+    lw   $t5, 0($t4)            # t5 = v[i]
+    addi $t0, $t0, 1            # i++
+    j    guarda
+
+pega_j:
+    sll  $t4, $t1, 2
+    add  $t4, $a0, $t4
+    lw   $t5, 0($t4)            # t5 = v[j]
+    addi $t1, $t1, 1            # j++
+
+guarda:
+    sll  $t4, $t2, 2
+    add  $t4, $a3, $t4
+    sw   $t5, 0($t4)            # aux[k] = t5
+    addi $t2, $t2, 1            # k++
+    j    merge_loop
+
+# copia aux[esq..dir] de volta para v[esq..dir]
+copia:
+    add  $t2, $a1, $zero        # k = esq
+copia_loop:
+    slt  $t3, $a2, $t2          # dir < k ?
+    bne  $t3, $zero, merge_fim
+    sll  $t4, $t2, 2
+    add  $t5, $a3, $t4
+    lw   $t6, 0($t5)            # aux[k]
+    add  $t5, $a0, $t4
+    sw   $t6, 0($t5)            # v[k] = aux[k]
+    addi $t2, $t2, 1
+    j    copia_loop
+
+merge_fim:
+    jr   $ra
