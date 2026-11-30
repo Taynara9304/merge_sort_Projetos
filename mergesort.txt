@@ -1,433 +1,411 @@
-main: 
+main:  
 
-#abaixa o stack pointer uma posição 
+#abaixa o stack pointer sete posições (tamanho do vetor) 
 
-addi $sp, $sp, -28 
+addi $sp, $sp, -28  
 
-#a0 recebe o endereço do vetor 
+#a0 recebe o endereço do vetor  
 
-add  $a0, $sp, $zero 
-
- 
-
-#preenche vetor  
-
-     addi $t1, $zero, 38  
-
-     sw   $t1, 0($a0)  
+add $a0, $sp, $zero 	 
 
   
 
-    addi $t1, $zero, 27  
+#preenche vetor   
 
-    sw   $t1, 4($a0) 
+ addi $t1, $zero, 38   
 
-  
-
-    addi $t1, $zero, 43  
-
-    sw   $t1, 8($a0)  
-
-  
-
-        addi $t1, $zero, 3  
-
-        sw   $t1, 12($a0)  
-
-  
-
-        addi $t1, $zero, 9  
-
-        sw   $t1, 16($a0)  
-
-  
-
-        addi $t1, $zero, 82  
-
-        sw   $t1, 20($a0)  
-
-  
-
-        addi $t1, $zero, 10  
-
-        sw   $t1, 24($a0) 
-
-  
-
-        # baixa o stackpointer pro final da lista 
-
-        addi $sp, $sp, -28 #reserva 28 bytes para o vetor aux 
-
-# a3 recebe o endereço inicial do vetor auxiliar 
-
-add $a3, $sp, $0 
-
- 
-
-# define argumentos para o merge sort 
-
- 
-
-    addi $t0, $zero, 7 # guarda o tamanho 
-
-    Addi  $a1, $zero, 0 # esquerda 
-
-    addi $a2, $t0, -1 # direita 
-
-  
-
-#chama merge sort   
-
-  jal merge_sort 
-
-addi $v0, $zero, 10 
-
-syscall # para o programa aqui 
-
- 
-
-merge_sort: 
-
-#reserva espaço para salvar os registradores na pilha 
-
-addi $sp, $sp, -24  
-
-#salva os registradores na pilha 
-
-sw $s0, 0($sp)     #s0 (meio) está em 6º na pilha 
-
-sw $a3, 4($sp)      #a3 (endereço vetor aux) está em 5º na pilha 
-
-sw $a2, 8($sp)      #a2 (dir) está 4º na pilha 
-
-sw $a1, 12($sp)     #a1 (esq) está 3º na pilha 
-
-sw $a0, 16($sp)    #a0 (endereço) está 2º na pilha 
-
-sw $ra, 20($sp)     #ra está 1º na pilha 
-
- 
-
-#caso base: se a >= b, desvia 
-
-slt $t1, $a1, $a2    #se a1 < a2, &t1 = 1; c.c. &t1 = 0  
-
-beq $t1, $zero, restaura_pilha   #$t1 = 0? Desvia  
-
-  
-
-#calcula meio 
-
-add $s0, $a1, $a2  
-
-srl $s0, $s0, 1 #s0 recebe meio do vetor 
-
- 
-
-#recupera argumentos paa 1ª cahamda recursiva 
-
-lw $a0, 16($sp)        #a0 recebe endereço do vetor original 
-
-lw $a1, 12($sp)         #a1 recebe índice esquerdo original 
-
-lw $a3, 4($sp)            #a3 recebe endereço do vetor aux 
-
-move $a2, $s0           #a2 (direita; b) recebe meio 
-
-  
-
-#1ª chamada recursiva do merge_sort 
-
- jal merge_sort       #merge_sort da 1º metade  
-
-  
-
-#recupera argumentos para 2ª chamada recursiva 
-
- lw   $a0, 16($sp)   #a0 recebe endereço do vetor original 
-
-addi $a1, $s0, 1     #a1 recebe o início da 2ª metade 
-
- lw   $a2, 8($sp)    #a2 (direita; b) recebe direita original 
-
-lw $a3, 4($sp)     #a3 recebe endereço do vetor aux 
-
- 
-
-#2ª chamada recursiva do merge_sort 
-
- jal  merge_sort     #mergesort da 2ª metade  
-
-  
-
-#recupera argumentos para chamar o merge 
-
-lw $a0, 16($sp)        # a0 recebe endereço do vetor original 
-
-lw $a1, 12($sp)         #a1 recebe índice esquerdo original 
-
-lw   $a2, 8($sp)        #$a2 direita 
-
-lw $a3, 4($sp)            #a3 recebe endereço do vetor aux  
-
-#chama merge 
-
-jal merge 	  
-
- 
-
-#"desaloca" registradores usados 
-
-restaura_pilha:  
-
-lw $s0, 0($sp)  
-
-lw $a3, 4($sp)  
-
-lw $a2, 8($sp)  
-
-lw $a1, 12($sp) 
-
-lw $a0, 16($sp) 
-
-lw $ra, 20($sp) 
-
-addi $sp, $sp, 24 
-
- 
-
-#retorna para quem chamou 
-
-jr $ra 
-
-merge: 
-
-# Guarda os parâmetros em registradores temporários 
-
-    move $t0, $a0       # endereço do vetor original 
-
-    move $t1, $a1       # índice esquerdo 
-
-    move $t2, $a2       # índice direito 
-
-    move $t3, $a3       # endereço do vetor auxiliar 
-
-    move $t4, $s0       # índice do meio 
-
-  
-
-    # Inicializa os índices 
-
-    move $t5, $t1       # i = esquerda 
-
-    addi $t6, $t4, 1    # j = meio + 1 
-
-    move $t7, $t1       # k = percorre vetor aux 
-
- 
-
-compara: 
-
-    # Verifica se i > meio 
-
-    slt $t8, $t4, $t5  #se meio < i, &t8 = 1 
-
-    bne $t8, $zero, copia_sobra_direita  #se t8 = 0, desvia 
-
-  
-
-    # Verifica se j > direita 
-
-    slt $t8, $t2, $t6   #se direita < j, &t8 = 1 
-
-    bne $t8, $zero, copia_sobra_esquerda #se t8 = 0, desvia 
-
-  
-
-    # Carrega vetor[i] 
-
-    sll $t8, $t5, 2       #multiplica i por 4 
-
-    add $t8, $t0, $t8          #soma endereço vetor original ao índice i 
-
-    lw $t9, 0($t8)          # $t9 recebe v[i] 
-
-  
-
-    # Carrega vetor[j] 
-
-    sll $v1, $t6, 2             #multiplica j por 4 
-
-    add $v1, $t0, $v1           #soma endereço vetor original ao índice j 
-
-    lw $v1, 0($v1)               # $v1 recebe vetor[j] 
-
-  
-
-    # Compara vetor[i] e vetor[j] 
-
-    slt $t8, $v1, $t9         #v[j] < v[i]? Se sim $t8 = 1 
-
-    bne $t8, $zero, escolhe_direita     #Se v[i] for menor, $t8 = 0 
-
-#se v[i] for menor, escolhe a esquerda 
-
-escolhe_esquerda: 
-
-    # aux[k] = vetor[i] 
-
-    sll $t8, $t7, 2    #multiplica k por 4  
-
-    add $t8, $t3, $t8      #soma início do vetor aux com $t8  (k++) 
-
-    sw $t9, 0($t8)         #salva v[i] na próxima posição k 
-
-    addi $t5, $t5, 1    # i++ 
-
-    addi $t7, $t7, 1    # k++ 
-
-    j compara   #pula para compara 
-
-  
-
-#se v[j] for menor, escolhe direita 
-
-escolhe_direita: 
-
-    # aux[k] = vetor[j] 
-
-    sll $t8, $t7, 2       #multiplica k por 4 
-
-    add $t8, $t3, $t8          #soma início do vetor aux com $t8  (k++) 
-
-    sw $v1, 0($t8)            #salva v[j] na próxima posição k 
-
-    addi $t6, $t6, 1    # j++ 
-
-    addi $t7, $t7, 1    # k++ 
-
-    j compara   #pula para compara 
-
-  
-
-#se j > direita, acabou a 2ªmetade. Copia_sobra_esquerda 
-
-copia_sobra_esquerda: 
-
-     # Enquanto i <= meio 
-
-    slt $t8, $t4, $t5         #t8 = 1 se meio < i 
-
-    bne $t8, $zero, copia_de_volta       #se meio < i, copia_de_volta 
-
-  
-
-    # aux[k] = vetor[i] 
-
-    sll $t8, $t5, 2       #multiplica i por 4 
-
-    add $t8, $t0, $t8       #acessa índice i do vetor original 
-
-    lw $t9, 0($t8)         #t9 = v[i] 
-
-  
-
-    sll $t8, $t7, 2      #multiplica k por 4 
-
-    add $t8, $t3, $t8           #acessa índice k do vetor aux 
-
-    sw $t9, 0($t8)           #v_aux[k] = v[i] 
-
-  
-
-    addi $t5, $t5, 1        #i++ 
-
-    addi $t7, $t7, 1         #k++  
-
-    j copia_sobra_esquerda    #copia o resto do vetor 
-
-  
-
-#se i > meio, acabou 1ª metade. Copia_sobra_direita  
-
-copia_sobra_direita: 
-
-     # Enquanto j <= direita 
-
-    slt $t8, $t2, $t6             #t8 = 1 se direita < j 
-
-    bne $t8, $zero, copia_de_volta          #se direita < j, copia_de_volta 
-
-  
-
-    # aux[k] = vetor[j] 
-
-    sll $t8, $t6, 2        #multiplica j por 4 
-
-    add $t8, $t0, $t8            #acessa índice j do vetor original 
-
-    lw $t9, 0($t8)           #t9 = v[j] 
-
-  
-
-    sll $t8, $t7, 2            #multiplica k por 4 
-
-    add $t8, $t3, $t8       #acessa índice v_aux[k] 
-
-    sw $t9, 0($t8)	#v_aux[k]=v[j] 
-
-  
-
-    addi $t6, $t6, 1    #j++ 
-
-    addi $t7, $t7, 1      #k++ 
-
-    j copia_sobra_direita     #copia o resto do vetor 
-
-  
-
- copia_de_volta: 
-
-    # Reinicia o índice para percorrer o trecho ordenado 
-
-    move $t5, $t1      #i = esquerda  
+ sw   $t1,0($a0)   
 
    
 
-copia_loop: 
+addi $t1, $zero, 27   
 
-     # Verifica se i > direita 
+sw   $t1, 4($a0)  
 
-    slt $t8, $t2, $t5          #t8 = 1 se direita < i 
+   
 
-    bne $t8, $zero, fim_merge         # direita < i, chama fim 
+addi $t1, $zero, 43   
+
+sw   $t1, 8($a0)   
+
+   
+
+addi $t1, $zero, 3   
+
+sw   $t1, 12($a0)   
+
+   
+
+addi $t1, $zero, 9   
+
+sw   $t1, 16($a0)   
+
+   
+
+addi $t1, $zero, 82   
+
+sw   $t1, 20($a0)   
+
+   
+
+addi $t1, $zero, 10   
+
+sw   $t1, 24($a0)  
+
+   
+
+# baixa o stackpointer pro final da lista  
+
+addi $sp, $sp, -28 #reserva 28 bytes para o vetor aux  
+
+# a3 recebe o endereço do vetor auxiliar  
+
+add $a3, $sp, $0 
 
   
 
-    # vetor[i] = aux[i] 
-
-    sll $t8, $t5, 2             #multiplica i por 4 
-
-    add $t8, $t3, $t8         #acessa v_aux[i] 
-
-    lw $t9, 0($t8)          #t9 = v_aux[i] 
+# define argumentos para o merge sort  
 
   
 
-    sll $t8, $t5, 2       #multiplica i por 4 
+addi  $a1, $zero, 0 # esquerda  
 
-    add $t8, $t0, $t8          #acessa v[i] 
+addi $a2, $zero, 6 # direita  
 
-    sw $t9, 0($t8)             #v[i] = v_aux[i] 
+   
+
+#chama merge sort  q  
+
+ jal merge_sort  
+
+addi $v0, $zero, 10  
+
+syscall # para o programa aqui  
 
   
 
-    addi $t5, $t5, 1       #i++ 
+merge_sort:  
 
-    j copia_loop      #volta no loop 
+#reserva espaço para salvar os registradores na pilha  
+
+addi $sp, $sp, -24   
+
+#salva os registradores na pilha  
+
+sw $s0,0($sp)     #s0 (meio) está em 6º na pilha  
+
+sw $a3,4($sp)      #a3 (endereço vetor aux) está em 5º na pilha  
+
+sw $a2,8($sp)      #a2 (dir) está 4º na pilha  
+
+sw $a1,12($sp)     #a1 (esq) está 3º na pilha  
+
+sw $a0,16($sp)    #a0 (endereço) está 2º na pilha  
+
+sw $ra, 20($sp)     #ra está 1º na pilha  
 
   
 
-fim_merge: 
+#caso base: se a >= b, desvia  
 
-    jr $ra 
+slt $t1, $a1, $a2	#se a1 < a2, &t1 = 1; c.c. &t1 = 0   
+
+beq $t1, $zero, restaura_pilha   #$t1 = 0? Desvia   
+
+   
+
+#calcula meio  
+
+add $s0, $a1, $a2   
+
+srl $s0, $s0, 1 #s0 recebe meio do vetor  
+
+  
+
+#organiza argumentos para 1ª chamada recursiva  
+
+move $a2, $s0           #a2 (direita; b) recebe meio  
+
+   
+
+#1ª chamada recursiva do merge_sort  
+
+ jal merge_sort   	#merge_sort da 1º metade   
+
+   
+
+#recupera argumentos para 2ª chamada recursiva  
+
+lw   $a0, 16($sp)   #a0 recebe endereço do vetor original  
+
+addi $a1, $s0, 1 	#a1 recebe o início da 2ª metade  
+
+ lw   $a2, 8($sp)	#a2 (direita; b) recebe direita original  
+
+lw $a3,4($sp)     #a3 recebe endereço do vetor aux  
+
+  
+
+#2ª chamada recursiva do merge_sort  
+
+ jal  merge_sort     #mergesort da 2ª metade   
+
+   
+
+#recupera argumentos para chamar o merge  
+
+lw $a0,16($sp)        # a0 recebe endereço do vetor original  
+
+lw $a1,12($sp)         #a1 recebe índice esquerdo original  
+
+lw   $a2, 8($sp)        #$a2 direita  
+
+lw $a3,4($sp)            #a3 recebe endereço do vetor aux   
+
+#chama merge  
+
+jal merge 	   
+
+  
+
+#"desaloca" registradores usados  
+
+restaura_pilha:   
+
+lw $s0,0($sp)   
+
+lw $a3, 4($sp)   
+
+lw $a2, 8($sp)   
+
+lw $a1,12($sp)  
+
+lw $a0,16($sp)  
+
+lw $ra, 20($sp)  
+
+addi $sp, $sp, 24  
+
+  
+
+#retorna para quem chamou  
+
+jr $ra  
+
+merge:    
+
+# Inicializa os índices  
+
+move $t0, $a1   	# i = esquerda  
+
+addi $t1, $s0, 1	# j = meio + 1  
+
+move $t2, $a1   	# k = percorre vetor aux  
+
+  
+
+compara:  
+
+# Verifica se i > meio  
+
+slt $t3, $s0, $t0  #se meio < i, &t3 = 1  
+
+bne $t3, $zero, copia_sobra_direita  #se t3 = 0, desvia  
+
+   
+
+# Verifica se j > direita  
+
+slt $t3, $a2, $t1   #se direita < j, &t3 = 1  
+
+bne $t3, $zero, copia_sobra_esquerda #se t3 = 0, desvia  
+
+   
+
+# Carrega vetor[i]  
+
+sll $t3, $t0, 2       #multiplica i por 4  
+
+add $t3, $a0, $t3          #soma endereço vetor original ao índice i  
+
+lw $t4,0($t3)          # $t4 recebe v[i]  
+
+   
+
+# Carrega vetor[j]  
+
+sll $t5, $t1, 2             #multiplica j por 4  
+
+add $t5, $a0, $t5           #soma endereço vetor original ao índice j  
+
+lw $t5,0($t5)               # $t5 recebe vetor[j]  
+
+   
+
+# Compara vetor[i] e vetor[j]  
+
+slt $t3, $t5, $t4         #v[j] < v[i]? Se sim $t3 = 1  
+
+bne $t3, $zero, escolhe_direita     #Se v[i] for menor, $t3 = 0  
+
+#se v[i] for menor, escolhe a esquerda  
+
+escolhe_esquerda:  
+
+# aux[k] = vetor[i]  
+
+sll $t3, $t2, 2    #multiplica k por 4   
+
+add $t3, $a3, $t3      #soma início do vetor aux com $t3  (k++)  
+
+sw $t4,0($t3)         #salva v[i] na próxima posição k  
+
+addi $t0, $t0, 1	# i++  
+
+addi $t2, $t2, 1	# k++  
+
+j compara   #pula para compara  
+
+   
+
+#se v[j] for menor, escolhe direita  
+
+escolhe_direita:  
+
+    # aux[k] = vetor[j]  
+
+sll $t3, $t2, 2       #multiplica k por 4  
+
+add $t3, $a3, $t3          #soma início do vetor aux com $t3  (k++)  
+
+sw $t5,0($t3)            #salva v[j] na próxima posição k  
+
+addi $t1, $t1, 1    # j++  
+
+addi $t2, $t2, 1	# k++  
+
+j compara   #pula para compara  
+
+   
+
+#se j > direita, acabou a 2ªmetade. Copia_sobra_esquerda  
+
+copia_sobra_esquerda:  
+
+     # Enquanto i <= meio  
+
+slt $t3, $s0, $t0         #t3 = 1 se meio < i  
+
+bne $t3, $zero, copia_de_volta       #se meio < i, copia_de_volta  
+
+   
+
+# aux[k] = vetor[i]  
+
+sll $t3, $t0, 2       #multiplica i por 4  
+
+add $t3, $a0, $t3       #acessa índice i do vetor original  
+
+lw $t4,0($t3)         #t4 = v[i]  
+
+   
+
+sll $t3, $t2, 2      #multiplica k por 4  
+
+add $t3, $a3, $t3           #acessa índice k do vetor aux  
+
+sw $t4,0($t3)           #v_aux[k] = v[i]  
+
+   
+
+addi $t0, $t0, 1        #i++  
+
+addi $t2, $t2, 1         #k++   
+
+j copia_sobra_esquerda    #copia o resto do vetor  
+
+   
+
+#se i > meio, acabou 1ª metade. Copia_sobra_direita   
+
+copia_sobra_direita:  
+
+     # Enquanto j <= direita  
+
+slt $t3, $a2, $t1             #t3 = 1 se direita < j  
+
+bne $t3, $zero, copia_de_volta          #se direita < j, copia_de_volta  
+
+   
+
+# aux[k] = vetor[j]  
+
+sll $t3, $t1, 2        #multiplica j por 4  
+
+add $t3, $a0, $t3            #acessa índice j do vetor original  
+
+lw $t5,0($t3)           #t5 = v[j]  
+
+   
+
+sll $t3, $t2, 2            #multiplica k por 4  
+
+add $t3, $a3, $t3       #acessa índice v_aux[k]  
+
+sw $t5,0($t3)	#v_aux[k]=v[j]  
+
+   
+
+addi $t1, $t1, 1    #j++  
+
+addi $t2, $t2, 1      #k++  
+
+j copia_sobra_direita     #copia o resto do vetor  
+
+   
+
+ copia_de_volta:  
+
+# Reinicia o índice para percorrer o trecho ordenado  
+
+move $t0, $a1      #i = esquerda   
+
+    
+
+copia_loop:  
+
+ 	# Verifica se i > direita  
+
+slt $t3, $a2, $t0          #t3 = 1 se direita < i  
+
+bne $t3, $zero, fim_merge         # direita < i, chama fim  
+
+   
+
+# vetor[i] = aux[i]  
+
+sll $t3, $t0, 2             #multiplica i por 4  
+
+add $t3, $a3, $t3         #acessa v_aux[i]  
+
+lw $t4,0($t3)          #t4 = v_aux[i]  
+
+   
+
+sll $t3, $t0, 2       #multiplica i por 4  
+
+add $t3, $a0, $t3          #acessa v[i]  
+
+sw $t4,0($t3)             #v[i] = v_aux[i]  
+
+   
+
+addi $t0, $t0, 1       #i++  
+
+j copia_loop      #volta no loop  
+
+   
+
+fim_merge:  
+
+jr $ra  
